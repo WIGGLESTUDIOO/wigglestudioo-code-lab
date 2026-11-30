@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width">
+  <title>Piano Ball Game</title>
+  <link rel="stylesheet" href=
+  "https://fonts.googleapis.com/css?family=Pacifico">
+  <style>
+:root {
+  --pink: #ffb3cb;
+  --berry: #c2255c;
+  --cream: #fff7fa;
+  --glow: #ff85ab;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: linear-gradient(#ffd6e5, #e8dcff);
+  min-height: 100vh;
+  color: #6b4256;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 12px;
+}
+h1 {
+  font-family: Pacifico, cursive;
+  font-weight: 400;
+  color: var(--berry);
+  font-size: 38px;
+}
+#status { font-size: 20px; font-weight: 700; }
+.hud { font-size: 18px; }
+.hud b { color: var(--berry); margin-right: 14px; }
+.controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+button {
+  font: 700 17px "Segoe UI", sans-serif;
+  background: #ff85ab;
+  color: white;
+  border: 0;
+  border-radius: 30px;
+  padding: 12px 28px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 var(--berry);
+}
+button:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+.piano {
+  position: relative;
+  display: flex;
+  width: 460px;
+  height: 292px;
+  padding: 72px 10px 10px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 10px 30px #ff85ab55;
+}
+.key { position: relative; cursor: pointer; }
+.white {
+  flex: 1;
+  --d: 205px;
+  background: var(--cream);
+  border: 2px solid var(--pink);
+  border-radius: 0 0 12px 12px;
+}
+.black {
+  position: absolute;
+  top: 72px;
+  width: 9%;
+  height: 140px;
+  --d: 95px;
+  transform: translateX(-50%);
+  background: #4a3340;
+  border-radius: 0 0 8px 8px;
+  z-index: 2;
+}
+
+.ball {
+  position: absolute;
+  z-index: 3;
+  top: -60px;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%,
+    white, var(--c, #9a8a96) 65%);
+}
+.black .ball {
+  top: 10px;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+}
+.line {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 8px;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--pink);
+}
+
+.hit .ball { animation: fall 0.7s; }
+.hit .line { animation: glow 0.7s; }
+@keyframes fall {
+  0% { transform: none; }
+  45% { transform: translateY(var(--d)); }
+  55% { transform: translateY(var(--d))
+    scale(1.4, 0.6); }
+  65% { transform: translateY(var(--d));
+    opacity: 0; }
+  66% { transform: none; opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes glow {
+  0% { background: var(--glow);
+    box-shadow: 0 0 16px 6px var(--glow); }
+  100% { box-shadow: none; }
+}
+.white.hit { background: #ffe3ee; }
+.classic .ball, .classic .line {
+  display: none;
+}
+.shake { animation: shake 0.4s; }
+@keyframes shake {
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+.key.hit { animation: jelly 0.35s; }
+@keyframes jelly {
+  30% { scale: 0.94 1.04; }
+  60% { scale: 1.03 0.97; }
+}
+
+</style>
+  <script>
+window.addEventListener("DOMContentLoaded",()=>{
+const NOTES = [
+  ["C", 261.6, 0], ["C#", 277.2, 1],
+  ["D", 293.7, 0], ["D#", 311.1, 1],
+  ["E", 329.6, 0], ["F", 349.2, 0],
+  ["F#", 370.0, 1], ["G", 392.0, 0],
+  ["G#", 415.3, 1], ["A", 440.0, 0],
+  ["A#", 466.2, 1], ["B", 493.9, 0],
+];
+const COLORS = ["#ff7b9c", "#ffa86b", "#ffd86b",
+  "#8fe3a1", "#7bc8ff", "#b69cff", "#ff9ce6"];
+const piano = document.getElementById("piano");
+let w = 0;
+
+NOTES.forEach(([name, freq, black], i) => {
+  const key = document.createElement("div");
+  key.className = black ? "key black" : "key white";
+  key.dataset.i = i;
+  if (black)
+    key.style.left =
+      `calc(10px + ${w} * (100% - 20px) / 7)`;
+  else key.style.setProperty("--c", COLORS[w++]);
+  key.innerHTML =
+    '<i class="ball"></i><i class="line"></i>';
+  piano.append(key);
+});
+
+const ctx = new AudioContext();
+
+function tone(freq) {
+  ctx.resume();
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = "triangle";
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.4, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(
+    0.001, ctx.currentTime + 0.9);
+  o.connect(g).connect(ctx.destination);
+  o.start();
+  o.stop(ctx.currentTime + 0.9);
+}
+
+function play(i) {
+  const key = piano.children[i];
+  tone(NOTES[i][1]);
+  key.classList.remove("hit");
+  void key.offsetWidth;
+  key.classList.add("hit");
+}
+
+piano.onclick = e => {
+  const k = e.target.closest(".key");
+  if (k) press(+k.dataset.i);
+};
+
+let seq = [], step = 0;
+let busy = false, live = false, best = 0;
+const statusEl = document.getElementById("status");
+const roundEl = document.getElementById("round");
+const bestEl = document.getElementById("best");
+const wait = ms =>
+  new Promise(r => setTimeout(r, ms));
+
+async function nextRound() {
+  busy = true;
+  seq.push(Math.floor(Math.random() * 12));
+  roundEl.textContent = seq.length;
+  statusEl.textContent = "Listen...";
+  await wait(700);
+  for (const i of seq) {
+    play(i);
+    await wait(550);
+  }
+  step = 0;
+  busy = false;
+  statusEl.textContent = "Your turn!";
+}
+
+function press(i) {
+  if (busy) return;
+  play(i);
+  if (!live) return;
+  if (i !== seq[step]) return lose();
+  step++;
+  if (step === seq.length) {
+    busy = true;
+    statusEl.textContent = "Great!";
+    setTimeout(nextRound, 900);
+  }
+}
+
+document.getElementById("start").onclick = () => {
+  seq = [];
+  live = true;
+  nextRound();
+};
+
+function lose() {
+  live = false;
+  piano.classList.add("shake");
+  setTimeout(() => {
+    piano.classList.remove("shake");
+  }, 400);
+  const score = seq.length - 1;
+  if (score > best) best = score;
+  bestEl.textContent = best;
+  statusEl.textContent =
+    "Oops! Score: " + score + ". Try again!";
+  seq = [];
+}
+
+const modeBtn = document.getElementById("mode");
+
+modeBtn.onclick = () => {
+  const on = piano.classList.toggle("classic");
+  modeBtn.textContent =
+    on ? "Balls: off" : "Balls: on";
+};
+
+document.getElementById("glow").oninput = e =>
+  document.documentElement.style.setProperty(
+    "--glow", e.target.value);
+
+const KEYS = "awsedftgyhuj";
+
+document.onkeydown = e => {
+  const i = KEYS.indexOf(e.key);
+  if (i >= 0 && !e.repeat) press(i);
+};
+
+});
+</script>
+</head>
+<body>
+  <main class="stage">
+    <h1>Piano Ball Game</h1>
+    <p id="status">Press start and listen!</p>
+    <div class="hud">
+      Round <b id="round">0</b>
+      Best <b id="best">0</b>
+    </div>
+    <div class="piano" id="piano"></div>
+    <div class="controls">
+      <button id="start">Start</button>
+      <button id="mode">Balls: on</button>
+      <input type="color" id="glow"
+        value="#ff85ab">
+    </div>
+  </main>
+</body>
+</html>
