@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width">
+  <title>I Love You Heart</title>
+  <style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-family: "Segoe UI", sans-serif;
+  color: #ffe9f1;
+  background: radial-gradient(
+    circle at 50% 30%, #3b1450, #12071f 70%);
+  overflow: hidden;
+}
+
+.stars {
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(
+      2px 2px at 20% 30%, #fff8, #0000),
+    radial-gradient(
+      2px 2px at 70% 20%, #fff8, #0000),
+    radial-gradient(
+      2px 2px at 85% 65%, #fff8, #0000),
+    radial-gradient(
+      2px 2px at 10% 75%, #fff8, #0000);
+}
+
+.stage {
+  position: relative;
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  transition: opacity .6s;
+}
+.stage.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+
+h1 {
+  margin: 0;
+  font-size: 3.4rem;
+  letter-spacing: 2px;
+  color: #ff9ac4;
+  text-shadow: 0 0 22px #ff4f9acc;
+}
+.sub { margin: 0; opacity: .7; }
+
+button {
+  font: inherit;
+  cursor: pointer;
+  padding: 10px 24px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(#ff5fa2, #d6336c);
+  border: none;
+  box-shadow: 0 0 18px #ff4f9a88;
+}
+button:hover { filter: brightness(1.15); }
+
+.hidden { display: none; }
+.again {
+  position: fixed;
+  left: 20px;
+  top: 20px;
+}
+
+#words {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#words span {
+  position: absolute;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ff9ac4;
+  text-shadow: 0 0 10px #ff4f9a;
+  cursor: pointer;
+  animation: appear .8s backwards,
+    glow 3s 1s infinite alternate;
+}
+#words span:hover { color: #fff; }
+#words .dot {
+  font-size: 10px;
+  color: #ff4f9a;
+  cursor: default;
+}
+
+#langName {
+  position: fixed;
+  bottom: 24px;
+  width: 100%;
+  text-align: center;
+  font-size: 1.3rem;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.2);
+  }
+}
+@keyframes glow {
+  to { opacity: .6; }
+}
+
+.add {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  gap: 6px;
+}
+.add input {
+  width: 120px;
+  padding: 8px 14px;
+  font: inherit;
+  color: #ffe9f1;
+  outline: none;
+  border-radius: 999px;
+  background: #ffffff14;
+  border: 2px solid #ff4f9a88;
+}
+.add input:focus { border-color: #ff9ac4; }
+</style>
+  
+</head>
+<body>
+  <div class="stars"></div>
+  <main id="stage" class="stage">
+    <h1>I Love You</h1>
+    <p class="sub">in 24 languages</p>
+    <button id="go">Make a heart</button>
+  </main>
+  <form id="addForm" class="add">
+    <input name="phrase" placeholder="Your words">
+    <input name="lang" placeholder="Language">
+    <button>Add</button>
+  </form>
+  <div id="words"></div>
+  <p id="langName"></p>
+  <button id="again" class="again hidden">
+    Again
+  </button>
+<script>
+const LANGS = [
+  ["Ich liebe dich", "German"],
+  ["Eu te amo", "Portuguese"],
+  ["Seni seviyorum", "Turkish"],
+  ["Ya tebya lyublyu", "Russian"],
+  ["Mujhe tumse pyaar hai", "Hindi"],
+  ["Majhe tuzyavar prem aahe", "Marathi"],
+  ["Aami tomake bhalobashi", "Bengali"],
+  ["Aku cinta kamu", "Indonesian"],
+  ["Ngiyakuthanda", "Zulu"],
+  ["Ik hou van jou", "Dutch"],
+  ["Jag älskar dig", "Swedish"],
+  ["Je t'aime", "French"],
+  ["Ani ohev otach", "Hebrew"],
+  ["Rakastan sinua", "Finnish"],
+  ["Mahal kita", "Filipino"],
+  ["Nakupenda", "Swahili"],
+  ["I love you", "English"],
+  ["愛してる", "Japanese"],
+  ["Te amo", "Spanish"],
+  ["我爱你", "Chinese"],
+  ["Ti amo", "Italian"],
+  ["사랑해", "Korean"],
+  ["S'agapo", "Greek"],
+  ["أحبك", "Arabic"]
+];
+
+const stage = document.getElementById("stage");
+const words = document.getElementById("words");
+const langName = document.getElementById("langName");
+const again = document.getElementById("again");
+
+function heartPoint(t) {
+  const x = 16 * Math.sin(t) ** 3;
+  const y = 13 * Math.cos(t)
+    - 5 * Math.cos(2 * t)
+    - 2 * Math.cos(3 * t)
+    - Math.cos(4 * t);
+  return [x, -y];
+}
+
+function evenly(n) {
+  const pts = [[...heartPoint(0), 0]];
+  for (let i = 1; i <= 400; i++) {
+    const t = (i / 400) * Math.PI * 2;
+    const [x, y] = heartPoint(t);
+    const [a, b, d] = pts[i - 1];
+    pts.push([x, y, d + Math.hypot(x - a, y - b)]);
+  }
+  const total = pts[400][2];
+  return Array.from({ length: n }, (_, k) =>
+    pts.find((p) => p[2] >= (k / n) * total));
+}
+
+function outline(w, h, size) {
+  evenly(70).forEach(([x, y], i) => {
+    const d = document.createElement("span");
+    d.className = "dot";
+    d.textContent = "♥";
+    d.style.left = w / 2 + x * size * 1.12 + "px";
+    d.style.top =
+      h / 2 + (y - 2.5) * size * 1.12 + "px";
+    d.style.animationDelay = i * 0.04 + "s";
+    words.appendChild(d);
+  });
+}
+
+function showHeart() {
+  words.innerHTML = "";
+  langName.textContent = "";
+  stage.classList.add("gone");
+  again.classList.remove("hidden");
+  const w = innerWidth, h = innerHeight;
+  const size = Math.min(w, h) / 36;
+  const total = LANGS.length;
+  const nBig = Math.ceil((total * 2) / 3);
+  const big = evenly(nBig);
+  const small = evenly(total - nBig);
+  outline(w, h, size);
+  LANGS.forEach(([text, lang], i) => {
+    const isBig = i < nBig;
+    const [x, y] = isBig ? big[i] : small[i - nBig];
+    const r = isBig ? 1 : 0.5;
+    const s = document.createElement("span");
+    s.textContent = text;
+    s.style.left = w / 2 + x * size * r + "px";
+    s.style.top =
+      h / 2 + (y - 2.5) * size * r + "px";
+    s.style.animationDelay = 1 + i * 0.15 + "s";
+    s.onclick = () => langName.textContent = lang;
+    words.appendChild(s);
+  });
+}
+
+document.getElementById("go").onclick = showHeart;
+again.onclick = showHeart;
+
+const addForm = document.getElementById("addForm");
+addForm.onsubmit = (e) => {
+  e.preventDefault();
+  const phrase = addForm.phrase.value.trim();
+  const lang = addForm.lang.value.trim();
+  if (!phrase || !lang) return;
+  LANGS.push([phrase, lang]);
+  addForm.reset();
+  showHeart();
+};
+</script>
+</body>
+</html>

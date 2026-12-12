@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width">
+  <title>Love Jar</title>
+  <style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-family: "Segoe UI", sans-serif;
+  color: #7a3050;
+  background: linear-gradient(
+    135deg, #ffd3e3, #ffe6ee 45%, #ffe9d6);
+  overflow: hidden;
+}
+
+.glow {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 10% 10%,
+      #ffb3cb99, #0000 40%),
+    radial-gradient(circle at 90% 90%,
+      #ffd9b8aa, #0000 40%);
+}
+
+.stage {
+  position: relative;
+  text-align: center;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+h1 {
+  margin: 0;
+  font: 3.2rem "Brush Script MT", cursive;
+  color: #c2255c;
+  text-shadow: 0 3px 0 #fff;
+}
+.sub { margin: 0; opacity: .75; }
+.count { margin: 0; font-size: .9rem; opacity: .6; }
+
+.jar {
+  position: relative;
+  width: 200px;
+  height: 250px;
+  margin-top: 14px;
+  cursor: pointer;
+  transition: transform .2s;
+}
+.jar:hover { transform: scale(1.04); }
+.jar.shake { animation: shake .5s; }
+
+.lid {
+  position: absolute;
+  left: 30px;
+  top: 0;
+  width: 140px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(
+    135deg, #ffb1c9, #ff86ad);
+  z-index: 2;
+}
+.glass {
+  position: absolute;
+  inset: 26px 0 0;
+  border: 4px solid #fff;
+  border-radius: 30px 30px 44px 44px;
+  background: #ffffff73;
+  box-shadow: inset 0 0 30px #ffa0be59,
+    0 14px 30px #c2255c33;
+  overflow: hidden;
+}
+
+.note {
+  position: relative;
+  width: min(360px, 88vw);
+  padding: 22px 24px;
+  border-radius: 6px;
+  color: #7a3050;
+  background: #fffdf4;
+  box-shadow: 0 10px 24px #c2255c33;
+  transform: rotate(-1.5deg);
+  animation: pop .45s ease-out;
+}
+.note::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    #0000 0 31px, #ff8fb122 31px 32px);
+}
+.note p {
+  margin: 0;
+  font: 1.3rem/1.5 "Comic Sans MS", cursive;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  padding: 10px 22px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(#ff86ad, #ff5f8f);
+  border: none;
+  box-shadow: 0 8px 18px #ff5f8f66;
+}
+button:hover { filter: brightness(1.08); }
+
+@keyframes shake {
+  20% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+  80% { transform: rotate(-3deg); }
+}
+@keyframes pop {
+  from {
+    transform: scale(.4) rotate(-12deg);
+    opacity: 0;
+  }
+}
+
+.glass .h { position: absolute; font-size: 26px; }
+.float {
+  position: fixed;
+  bottom: 40%;
+  animation: rise 2.2s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes rise {
+  to { transform: translateY(-260px); opacity: 0; }
+}
+
+.add {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.add input {
+  width: 230px;
+  padding: 10px 16px;
+  font: inherit;
+  color: #7a3050;
+  outline: none;
+  border-radius: 999px;
+  background: #fffdf4;
+  border: 2px solid #ffb3cb;
+}
+.add input:focus { border-color: #ff5f8f; }
+</style>
+  
+</head>
+<body>
+  <div class="glow"></div>
+  <main class="stage">
+    <h1>Love Jar</h1>
+    <p class="sub">Tap the jar for a heart</p>
+    <div id="jar" class="jar">
+      <div class="lid"></div>
+      <div class="glass" id="glass"></div>
+    </div>
+    <p id="count" class="count">0 reasons read</p>
+    <div id="note" class="note">
+      <p id="reason">
+        Tap the jar to pull out a heart
+      </p>
+    </div>
+    <form id="addForm" class="add">
+      <input name="reason" maxlength="60"
+        placeholder="Add your own reason">
+      <button>Add</button>
+    </form>
+  </main>
+<script>
+const REASONS = [
+  "You make me laugh every single day.",
+  "Your hugs fix everything.",
+  "You remember the tiny things.",
+  "You make ordinary days feel special.",
+  "Your smile is my favorite sunrise.",
+  "You are kind to everyone.",
+  "You believe in me, even when I don't.",
+  "Talking to you feels like home.",
+  "You are my favorite person.",
+  "You make my heart do a happy dance."
+];
+
+const jar = document.getElementById("jar");
+const glass = document.getElementById("glass");
+const note = document.getElementById("note");
+const reason = document.getElementById("reason");
+const count = document.getElementById("count");
+
+let read = 0, bag = [];
+
+function fillJar() {
+  for (let i = 0; i < 16; i++) {
+    const h = document.createElement("span");
+    h.className = "h";
+    h.textContent = "\u{1F497}";
+    h.style.left = Math.random() * 80 + "%";
+    h.style.top = 40 + Math.random() * 50 + "%";
+    glass.appendChild(h);
+  }
+}
+
+function pickReason() {
+  if (bag.length === 0) {
+    bag = [...REASONS]
+      .sort(() => Math.random() - .5);
+  }
+  return bag.pop();
+}
+
+jar.onclick = () => {
+  reason.textContent = pickReason();
+  note.style.animation = "none";
+  void note.offsetWidth;
+  note.style.animation = "";
+  shakeJar();
+  for (let i = 0; i < 6; i++) floatHeart();
+  read++;
+  count.textContent = read === 1
+    ? "1 reason read"
+    : read + " reasons read";
+};
+
+fillJar();
+
+function floatHeart() {
+  const f = document.createElement("span");
+  f.className = "float";
+  f.textContent = "\u{1F497}";
+  f.style.left = 40 + Math.random() * 20 + "%";
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 2200);
+}
+
+function shakeJar() {
+  jar.classList.remove("shake");
+  void jar.offsetWidth;
+  jar.classList.add("shake");
+}
+
+const saved = JSON.parse(
+  localStorage.getItem("mine") || "[]");
+REASONS.push(...saved);
+
+const addForm = document.getElementById("addForm");
+addForm.onsubmit = (e) => {
+  e.preventDefault();
+  const text = addForm.reason.value.trim();
+  if (!text) return;
+  REASONS.push(text);
+  saved.push(text);
+  localStorage.setItem("mine", JSON.stringify(saved));
+  addForm.reason.value = "";
+  bag.push(text);
+  jar.click();
+};
+</script>
+</body>
+</html>
